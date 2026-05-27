@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BCI SE/DK — Kundanalys</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="shell" id="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-bring">bring</div>
+    <div class="logo-sub1">BCI SE/DK · Kundanalys</div>
+    <div class="logo-period" id="period-sidebar">2026</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-item active" onclick="setView(&#39;dashboard&#39;)" id="nav-dashboard"><span class="nav-icon">⊞</span> Dashboard</div>
+    <div class="nav-item" onclick="setView(&#39;customers&#39;)" id="nav-customers"><span class="nav-icon">◈</span> Kunder</div>
+    <div class="nav-item" onclick="setView(&#39;segments&#39;)" id="nav-segments"><span class="nav-icon">◫</span> Bransch</div>
+    <div class="nav-item" onclick="setView(&#39;trend&#39;)" id="nav-trend"><span class="nav-icon">↗</span> Trendanalys</div>
+    <div class="nav-item" onclick="setView(&#39;segmap&#39;)" id="nav-segmap"><span class="nav-icon">⚙</span> Branschinställningar <span id="segmap-badge" style="display:none;margin-left:auto;background:rgba(232,160,32,0.25);color:var(--sidebar-accent);font-size:9px;font-weight:700;padding:1px 6px;border-radius:100px"></span></div>
+    <div class="nav-item" onclick="setView(&#39;groupmap&#39;)" id="nav-groupmap"><span class="nav-icon">🏢</span> Koncerninställningar <span id="groupmap-badge" style="display:none;margin-left:auto;background:rgba(21,101,192,0.2);color:#1565C0;font-size:9px;font-weight:700;padding:1px 6px;border-radius:100px"></span></div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <!-- ENTITY / BOLAG FILTER -->
+  <div class="nav-section" id="entity-picker-wrap" style="display:none">
+    <div class="nav-label">Bolag</div>
+    <div class="entity-selector">
+      <div class="entity-btns">
+        <div class="entity-btn active" id="ent-btn-ALL" onclick="setEntity(&#39;ALL&#39;)">Alla</div>
+        <div class="entity-btn" id="ent-btn-BCI_SE" onclick="setEntity(&#39;BCI SE&#39;)">BCI SE</div>
+        <div class="entity-btn" id="ent-btn-BCI_DK" onclick="setEntity(&#39;BCI DK&#39;)">BCI DK</div>
+      </div>
+    </div>
+    <div class="nav-label" style="margin-top:10px">Division</div>
+    <div class="entity-selector">
+      <div class="entity-btns">
+        <div class="entity-btn active" id="div-btn-ALL" onclick="setDivision(&#39;ALL&#39;)">Alla</div>
+        <div class="entity-btn" id="div-btn-1" onclick="setDivision(&#39;1&#39;)">Div 1</div>
+        <div class="entity-btn" id="div-btn-3" onclick="setDivision(&#39;3&#39;)">Div 3</div>
+        <div class="entity-btn" id="div-btn-4" onclick="setDivision(&#39;4&#39;)">Div 4</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="nav-section" id="period-picker-wrap" style="display:none">
+    <div class="nav-label">Jämför perioder</div>
+    <div class="period-picker">
+      <!-- Granularity toggle -->
+      <div class="period-granularity">
+        <div class="period-gran-btn active" id="gran-year" onclick="setGranularity(&#39;year&#39;)">År</div>
+        <div class="period-gran-btn" id="gran-quarter" onclick="setGranularity(&#39;quarter&#39;)">Kvartal</div>
+        <div class="period-gran-btn" id="gran-month" onclick="setGranularity(&#39;month&#39;)">Månad</div>
+      </div>
+      <!-- Year mode -->
+      <div id="picker-year-mode">
+        <div class="period-row"><label>Från</label><select class="period-select" id="sel-yr1"></select></div>
+        <div class="period-row"><label>Till</label><select class="period-select" id="sel-yr2"></select></div>
+      </div>
+      <!-- Quarter mode -->
+      <div id="picker-quarter-mode" style="display:none">
+        <div style="font-size:10px;color:rgba(255,255,255,0.45);margin-bottom:4px;letter-spacing:0.04em">PERIOD 1</div>
+        <div class="period-row">
+          <label>Från</label>
+          <select class="period-select" id="sel-q-yr1" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-q-q1-from" style="flex:1.8">
+            <option value="1" selected="">Q1</option><option value="2">Q2</option>
+            <option value="3">Q3</option><option value="4">Q4</option>
+          </select>
+        </div>
+        <div class="period-row">
+          <label>Till</label>
+          <select class="period-select" id="sel-q-yr1-to" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-q-q1-to" style="flex:1.8">
+            <option value="1">Q1</option><option value="2">Q2</option>
+            <option value="3">Q3</option><option value="4" selected="">Q4</option>
+          </select>
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.45);margin:6px 0 4px;letter-spacing:0.04em">PERIOD 2</div>
+        <div class="period-row">
+          <label>Från</label>
+          <select class="period-select" id="sel-q-yr2" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-q-q2-from" style="flex:1.8">
+            <option value="1" selected="">Q1</option><option value="2">Q2</option>
+            <option value="3">Q3</option><option value="4">Q4</option>
+          </select>
+        </div>
+        <div class="period-row">
+          <label>Till</label>
+          <select class="period-select" id="sel-q-yr2-to" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-q-q2-to" style="flex:1.8">
+            <option value="1">Q1</option><option value="2">Q2</option>
+            <option value="3">Q3</option><option value="4" selected="">Q4</option>
+          </select>
+        </div>
+      </div>
+      <!-- Month mode -->
+      <div id="picker-month-mode" style="display:none">
+        <div style="font-size:10px;color:rgba(255,255,255,0.45);margin-bottom:4px;letter-spacing:0.04em">PERIOD 1</div>
+        <div class="period-row">
+          <label>Från</label>
+          <select class="period-select" id="sel-m-yr1" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-m-mo1-from" style="flex:1.8"></select>
+        </div>
+        <div class="period-row">
+          <label>Till</label>
+          <select class="period-select" id="sel-m-yr1-to" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-m-mo1-to" style="flex:1.8"></select>
+        </div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.45);margin:6px 0 4px;letter-spacing:0.04em">PERIOD 2</div>
+        <div class="period-row">
+          <label>Från</label>
+          <select class="period-select" id="sel-m-yr2" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-m-mo2-from" style="flex:1.8"></select>
+        </div>
+        <div class="period-row">
+          <label>Till</label>
+          <select class="period-select" id="sel-m-yr2-to" style="flex:1.2"></select>
+          <span class="period-sep">–</span>
+          <select class="period-select" id="sel-m-mo2-to" style="flex:1.8"></select>
+        </div>
+      </div>
+      <button class="period-apply-btn" onclick="applyPeriod()">Tillämpa period</button>
+    </div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="nav-section" style="margin-top:auto;padding-top:12px;">
+    <div id="data-info" class="data-badge" style="display:none;margin-bottom:8px;">
+      <strong id="data-filename">—</strong>
+      <span id="data-rows">0 rader</span>
+    </div>
+    
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1 id="page-title">Dashboard</h1>
+      <div class="topbar-sub" id="topbar-sub">BCI SE · Ladda upp fil för att börja</div>
+    </div>
+    <div id="loc-tab-wrap" class="loc-tabs" style="display:none"></div>
+    <span id="last-updated" style="display:none;font-size:11px;color:var(--text-tertiary);white-space:nowrap"></span>
+    <button id="refresh-btn" onclick="autoFetchData(true)" style="display:none;padding:5px 14px;background:var(--bring-green-lt);border:1px solid rgba(27,94,53,0.25);border-radius:var(--radius-sm);color:var(--bring-green);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s" onmouseover="this.style.background=&#39;var(--bring-green)&#39;;this.style.color=&#39;#fff&#39;" onmouseout="this.style.background=&#39;var(--bring-green-lt)&#39;;this.style.color=&#39;var(--bring-green)&#39;">⟳ Uppdatera</button>
+    <span id="period-badge" class="topbar-badge" style="display:none">2026 vs 2025</span>
+  </div>
+
+  <div class="content" id="content">
+    <!-- Upload screen / loading screen -->
+    <div class="upload-screen" id="upload-screen">
+      <div>
+        <h2 style="font-size:26px;font-weight:700;margin-bottom:8px;letter-spacing:-0.02em">BCI SE+DK Kundanalys</h2>
+        <p style="color:var(--text-secondary);font-size:14px" id="upload-status-text">Laddar data från JSON…</p>
+      </div>
+      <div id="auto-fetch-status" style="display:flex;flex-direction:column;align-items:center;gap:16px">
+    <div style="padding:16px 24px;background:#fff3cd;border:1px solid #ffc107;border-radius:var(--radius);max-width:420px;text-align:center">
+      <div style="font-size:18px;margin-bottom:8px">⚠️</div>
+      <div style="font-size:13px;font-weight:600;color:#856404;margin-bottom:4px">Kunde inte hämta data automatiskt</div>
+      <div style="font-size:12px;color:#856404">Nätverksfel — dashboarden måste öppnas från SharePoint eller en intern sida för att kunna hämta filen automatiskt. Ladda upp manuellt tills vidare.</div>
+    </div></div>
+      <!-- Manual fallback -->
+      <div id="manual-upload-wrap" style="margin-top:8px">
+        <label class="upload-hero-zone" id="upload-hero" style="width:380px;padding:28px 32px">
+          
+          <div class="upload-icon" style="font-size:28px;margin-bottom:10px">📂</div>
+          <div class="upload-title" style="font-size:14px">Ladda upp manuellt</div>
+          <div class="upload-sub" style="font-size:12px">Om automatisk hämtning misslyckas</div>
+        </label>
+      </div>
+    </div>
+
+    <div id="view-dashboard" style="display:none"></div>
+    <div id="view-customers" style="display:none"></div>
+    <div id="view-segments" style="display:none"></div>
+    <div id="view-trend" style="display:none"></div>
+    <div id="view-segmap" style="display:none"></div>
+    <div id="view-groupmap" style="display:none"></div>
+  </div>
+</main>
+</div>
+
+
+  <script src="./app.js"></script>
+</body>
+</html>
